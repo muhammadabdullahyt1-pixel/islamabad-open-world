@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#17251f">
+<title>Islamabad Open World</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#a8c2ce;font-family:system-ui,Arial;color:#fff}canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none}.panel{background:#10221edb;border:1px solid #ffffff35;backdrop-filter:blur(9px);border-radius:12px;box-shadow:0 5px 20px #0003}
+#brand{position:absolute;top:max(12px,env(safe-area-inset-top));left:12px;padding:10px 13px;font-size:11px;letter-spacing:.12em;font-weight:850}#brand b{color:#a8dfb9}
+#status{position:absolute;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:9px 12px;font-size:10px;white-space:nowrap}
+#help{position:absolute;right:12px;top:12px;padding:10px 12px;text-align:right;font-size:10px;line-height:1.7}
+#near{position:absolute;top:58px;left:50%;transform:translateX(-50%);font-size:10px;text-shadow:0 2px 5px #000;white-space:nowrap}
+#touch{position:absolute;inset:0;display:none}.stick{position:absolute;left:22px;bottom:max(22px,env(safe-area-inset-bottom));width:118px;height:118px;border-radius:50%;background:#10251f66;border:2px solid #ffffff99;pointer-events:auto;touch-action:none}.knob{position:absolute;left:35px;top:35px;width:44px;height:44px;border-radius:50%;background:#ffffffdc;border:2px solid white;box-shadow:0 2px 12px #0005}
+.action{position:absolute;right:22px;bottom:max(30px,env(safe-area-inset-bottom));width:68px;height:68px;border-radius:50%;border:2px solid #ffffffaa;background:#b78b52e8;color:white;font-weight:900;pointer-events:auto;touch-action:none}.run{right:102px;bottom:max(23px,env(safe-area-inset-bottom));width:56px;height:56px;background:#244b59e8;font-size:10px}
+#rotate{position:absolute;right:12px;top:58px;padding:8px 10px;font-size:10px;pointer-events:auto;color:white;border:1px solid #ffffff55}
+#tip{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);padding:8px 11px;font-size:10px;color:#ffffffdc;white-space:nowrap}
+@media(pointer:coarse){#touch{display:block}#help{display:none}#status{top:auto;bottom:12px;left:50%;font-size:9px}}
+@media(orientation:portrait) and (pointer:coarse){#rotate{display:block}}@media(orientation:landscape) and (pointer:coarse){#rotate{display:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="hud">
+<div id="brand" class="panel">ISLAMABAD <b>/ OPEN WORLD</b></div>
+<div id="status" class="panel">GENERATING CITY...</div>
+<div id="help" class="panel">WASD / ARROWS · MOVE<br>SHIFT · RUN · SPACE · JUMP<br>DRAG MOUSE · LOOK AROUND</div>
+<div id="near">CENTRAL ISLAMABAD · EARLY ACCESS</div>
+<button id="rotate" class="panel">⛶ LANDSCAPE MODE</button>
+<div id="touch"><div id="stick" class="stick"><div id="knob" class="knob"></div></div><button id="jump" class="action">JUMP</button><button id="run" class="action run">RUN</button></div>
+<div id="tip" class="panel">Explore the city · Mobile: joystick + drag to look</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xa8c3ce);scene.fog=new THREE.Fog(0xa8c3ce,380,1450);
+const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,2600);
+const renderer=new THREE.WebGLRenderer({antialias:innerWidth>700,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe7f5ff,0x65704f,1.5));
+const sun=new THREE.DirectionalLight(0xffedcf,2.1);sun.position.set(-420,650,260);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-650;sun.shadow.camera.right=650;sun.shadow.camera.top=650;sun.shadow.camera.bottom=-650;scene.add(sun);
+const mat=(c,r=.88,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+let seed=1947;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+function heightAt(x,z){return .00008*x*x+.00007*z*z+5*Math.sin(x*.004)*Math.cos(z*.003)}
+function box(w,h,d,m,x,y,z,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;scene.add(o);return o}
+const terrain=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400,90,90),mat(0x71875d));terrain.rotation.x=-Math.PI/2;
+const tp=terrain.geometry.attributes.position;for(let i=0;i<tp.count;i++)tp.setY(i,heightAt(tp.getX(i),tp.getZ(i)));terrain.geometry.computeVertexNormals();terrain.receiveShadow=true;scene.add(terrain);
+const roadMat=mat(0x343b3b),curbMat=mat(0x96988c);
+function road(x1,z1,x2,z2,width){const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz),a=Math.atan2(dx,dz),x=(x1+x2)/2,z=(z1+z2)/2,y=heightAt(x,z)+.18;const r=box(width,.22,len,roadMat,x,y,z,false);r.rotation.y=a;for(const s of [-1,1]){const e=box(.65,.24,len,curbMat,x+Math.cos(a)*s*width/2,y+.03,z-Math.sin(a)*s*width/2,false);e.rotation.y=a}}
+for(let x=-650;x<=650;x+=130)road(x,-820,x,820,(x===0||x===260)?19:11);
+for(let z=-650;z<=650;z+=130)road(-820,z,820,z,(z===0||z===260)?18:10);
+const lane=mat(0xd7d1bb);for(const x of [-650,-520,-390,-260,-130,0,130,260,390,520,650])for(let z=-790;z<800;z+=44)box(.18,.035,16,lane,x,heightAt(x,z)+.34,z,false);
+const parks=[[-470,-420,190,190],[470,390,310,300],[-450,400,210,190]];
+const inPark=(x,z)=>parks.some(([cx,cz,w,h])=>Math.abs(x-cx)<w/2&&Math.abs(z-cz)<h/2);
+const buildingMats=[0xbab19f,0xcac3b4,0x9eacad,0xd0c8b8,0x9ca99e,0xaaa99e].map(mat),glass=mat(0x779ba5,.28,.12);
+for(let bx=-650;bx<650;bx+=130)for(let bz=-650;bz<650;bz+=130){if(inPark(bx+65,bz+65))continue;for(let i=0;i<13;i++){let x=bx+12+rand()*106,z=bz+12+rand()*106;if(Math.abs(x%130)<12||Math.abs(z%130)<12)continue;let w=9+rand()*18,d=9+rand()*18,h=5+rand()*(rand()>.86?45:18),y=heightAt(x,z);box(w,h,d,buildingMats[Math.floor(rand()*buildingMats.length)],x,y+h/2,z);if(h>14)box(w*.7,Math.min(6,h*.4),.12,glass,x,y+h*.65,z+d/2+.07,false)}}
+const trunk=mat(0x60452f),leaves=[0x315c3e,0x47754b,0x5b7c48,0x3c6949].map(mat);
+function tree(x,z,s=1){const g=new THREE.Group();g.position.set(x,heightAt(x,z),z);g.scale.setScalar(s);const t=new THREE.Mesh(new THREE.CylinderGeometry(.25,.4,3.5,7),trunk);t.position.y=1.75;g.add(t);for(let j=0;j<3;j++){const c=new THREE.Mesh(new THREE.SphereGeometry(2.1-j*.2,8,7),leaves[Math.floor(rand()*4)]);c.position.set((rand()-.5)*1.5,4.2+j*.45,(rand()-.5)*1.5);g.add(c)}g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(g)}
+for(let i=0;i<1000;i++){let x=(rand()-.5)*1400,z=(rand()-.5)*1400;if(Math.abs(x%130)<12||Math.abs(z%130)<12)continue;if(inPark(x,z)||rand()<.22)tree(x,z,.65+rand()*.8)}
+for(const [cx,cz,w,h] of parks){box(w,.35,h,mat(0x547b49),cx,heightAt(cx,cz)+.16,cz,false);for(let i=0;i<75;i++)tree(cx+(rand()-.5)*w*.9,cz+(rand()-.5)*h*.9,.7+rand()*.5)}
+for(let i=0;i<42;i++){let x=-900+i*44,z=-850-rand()*100,h=115+rand()*160,r=55+rand()*70;const hill=new THREE.Mesh(new THREE.ConeGeometry(r,h,7),mat(i%3?0x657b69:0x7d8e78));hill.position.set(x,h/2-10,z);hill.rotation.y=rand()*Math.PI;hill.castShadow=true;scene.add(hill)}
+const lake=new THREE.Mesh(new THREE.CircleGeometry(205,80),new THREE.MeshStandardMaterial({color:0x397f91,roughness:.22,metalness:.18}));lake.rotation.x=-Math.PI/2;lake.position.set(500,heightAt(500,500)+.8,500);lake.scale.set(1.25,.82,1);scene.add(lake);
+function sign(text,x,z){const c=document.createElement('canvas');c.width=512;c.height=90;const ctx=c.getContext('2d');ctx.fillStyle='#142b2cbb';ctx.beginPath();ctx.roundRect(3,3,506,84,16);ctx.fill();ctx.font='bold 35px Arial';ctx.textAlign='center';ctx.fillStyle='white';ctx.fillText(text,256,59);const tx=new THREE.CanvasTexture(c),sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthTest:false}));sp.position.set(x,42,z);sp.scale.set(100,18,1);scene.add(sp)}
+box(140,.7,112,mat(0xc9c6b7),-390,heightAt(-390,-390)+.5,-390,false);const hall=box(66,30,54,mat(0xe4e1d5),-390,heightAt(-390,-390)+16,-390);hall.rotation.y=Math.PI/4;
+for(const sx of [-1,1])for(const sz of [-1,1]){const m=box(4.5,68,4.5,mat(0xe5e2d7),-390+sx*62,heightAt(-390,-390)+34,-390+sz*52);const tip=new THREE.Mesh(new THREE.ConeGeometry(2.5,9,4),mat(0xdedacd));tip.position.set(m.position.x,m.position.y+38,m.position.z);scene.add(tip)}
+sign('FAISAL MOSQUE',-390,-500);box(100,2,100,mat(0x9f9f8e),120,heightAt(120,170)+1,170,false);
+for(let i=0;i<4;i++){const p=new THREE.Mesh(new THREE.ConeGeometry(25,56,3),mat(0xb9aa8f));p.position.set(120+Math.cos(i*Math.PI/2)*17,heightAt(120,170)+29,170+Math.sin(i*Math.PI/2)*17);p.rotation.z=i%2?.16:-.16;p.rotation.y=i*Math.PI/2;p.castShadow=true;scene.add(p)}
+sign('PAKISTAN MONUMENT',120,245);sign('SHAKARPARIAN PARK',300,430);sign('RAWAL LAKE',500,690);sign('ISLAMABAD',0,0);
+// Character
+const player=new THREE.Group();scene.add(player);const skin=mat(0xb77f5b),shirt=mat(0x29465b),pants=mat(0x202b31),shoe=mat(0x111719),hair=mat(0x202020);
+function capsule(parent,r,l,m,x,y,z){const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,l,4,8),m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
+capsule(player,.78,.95,shirt,0,2.15,0);const neck=new THREE.Mesh(new THREE.CylinderGeometry(.2,.23,.32,8),skin);neck.position.y=3.02;player.add(neck);const head=new THREE.Mesh(new THREE.SphereGeometry(.46,16,12),skin);head.position.y=3.5;head.castShadow=true;player.add(head);const cap=new THREE.Mesh(new THREE.SphereGeometry(.47,16,10,0,Math.PI*2,0,Math.PI*.52),hair);cap.position.y=3.64;player.add(cap);
+const armL=new THREE.Group(),armR=new THREE.Group();armL.position.set(-.9,2.7,0);armR.position.set(.9,2.7,0);player.add(armL,armR);capsule(armL,.21,.7,shirt,0,-.35,0);capsule(armL,.18,.65,skin,0,-1,0);capsule(armR,.21,.7,shirt,0,-.35,0);capsule(armR,.18,.65,skin,0,-1,0);
+const legL=new THREE.Group(),legR=new THREE.Group();legL.position.set(-.36,1.35,0);legR.position.set(.36,1.35,0);player.add(legL,legR);capsule(legL,.25,.75,pants,0,-.42,0);capsule(legR,.25,.75,pants,0,-.42,0);const f1=box(.45,.2,.7,shoe,0,0,0,false);legL.add(f1);f1.position.set(0,-.9,.17);const f2=box(.45,.2,.7,shoe,0,0,0,false);legR.add(f2);f2.position.set(0,-.9,.17);
+player.position.set(-35,heightAt(-35,-35),-35);
+// Inputs
+let yaw=0,pitch=.18,joyX=0,joyY=0,vv=0,grounded=true,walk=0,running=false;const keys={};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'){e.preventDefault();jump()}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function jump(){if(grounded){vv=12.5;grounded=false}}
+const stick=document.getElementById('stick'),knob=document.getElementById('knob');let sid=null,center={x:0,y:0};
+stick.addEventListener('pointerdown',e=>{sid=e.pointerId;stick.setPointerCapture(e.pointerId);const r=stick.getBoundingClientRect();center={x:r.left+r.width/2,y:r.top+r.height/2};stickMove(e)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===sid)stickMove(e)});
+function stickMove(e){let dx=e.clientX-center.x,dy=e.clientY-center.y,l=Math.hypot(dx,dy),k=Math.min(1,43/(l||1)),x=dx*k,y=dy*k;knob.style.transform=`translate(${x}px,${y}px)`;joyX=x/43;joyY=-y/43}
+function stickEnd(){sid=null;joyX=joyY=0;knob.style.transform='translate(0,0)'}stick.addEventListener('pointerup',stickEnd);stick.addEventListener('pointercancel',stickEnd);
+document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});const runBtn=document.getElementById('run');runBtn.addEventListener('pointerdown',e=>{e.preventDefault();running=true});runBtn.addEventListener('pointerup',()=>running=false);runBtn.addEventListener('pointercancel',()=>running=false);
+let lookId=null,last={x:0,y:0};renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||e.clientX>innerWidth*.32){lookId=e.pointerId;last={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)}});renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId===lookId){yaw-=(e.clientX-last.x)*.0045;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-last.y)*.003,-.18,.7);last={x:e.clientX,y:e.clientY}}});renderer.domElement.addEventListener('pointerup',()=>lookId=null);renderer.domElement.addEventListener('pointercancel',()=>lookId=null);
+document.getElementById('rotate').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();if(screen.orientation?.lock)await screen.orientation.lock('landscape')}catch(e){document.getElementById('rotate').textContent='Rotate your phone'}});
+const status=document.getElementById('status'),near=document.getElementById('near'),clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);const f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)+joyY,s=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joyX,len=Math.hypot(f,s),speed=(running||keys.shift)?12:7;
+if(len>.05){const ff=f/Math.max(1,len),ss=s/Math.max(1,len),dx=(-Math.sin(yaw)*ff+Math.cos(yaw)*ss)*speed*dt,dz=(-Math.cos(yaw)*ff-Math.sin(yaw)*ss)*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x+dx,-1120,1120);player.position.z=THREE.MathUtils.clamp(player.position.z+dz,-1120,1120);player.rotation.y=Math.atan2(dx,dz);walk+=dt*(speed>8?14:9);legL.rotation.x=Math.sin(walk)*.62;legR.rotation.x=-Math.sin(walk)*.62;armL.rotation.x=-Math.sin(walk)*.4;armR.rotation.x=Math.sin(walk)*.4}else{legL.rotation.x*=.8;legR.rotation.x*=.8;armL.rotation.x*=.8;armR.rotation.x*=.8}
+vv-=30*dt;player.position.y+=vv*dt;const floor=heightAt(player.position.x,player.position.z);if(player.position.y<=floor){player.position.y=floor;vv=0;grounded=true}
+const target=new THREE.Vector3(player.position.x,player.position.y+2.1,player.position.z),dist=10,desired=new THREE.Vector3(target.x+Math.sin(yaw)*dist*Math.cos(pitch),target.y+3.2+Math.sin(pitch)*dist,target.z+Math.cos(yaw)*dist*Math.cos(pitch));camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target);
+const places=[['FAISAL MOSQUE',-390,-390],['PAKISTAN MONUMENT',120,170],['SHAKARPARIAN',300,420],['RAWAL LAKE',500,500]],closest=places.map(p=>({n:p[0],d:Math.hypot(player.position.x-p[1],player.position.z-p[2])})).sort((a,b)=>a.d-b.d)[0];near.textContent=closest.d<190?`${closest.n} · ${Math.round(closest.d)} M`:'CENTRAL ISLAMABAD · EXPLORE FREELY';status.textContent=`X ${Math.round(player.position.x)} Z ${Math.round(player.position.z)} · ${(running||keys.shift)?'RUN':'WALK'}`;renderer.render(scene,camera)}
+animate();status.textContent='CITY READY · EXPLORE';
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
+</script>
+</body>
+</html>
