@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Islamabad Open World — Stage 2</title>
+<title>Islamabad Open World — Stage 3</title>
 <style>
   html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9bb8ca;font-family:Arial,Helvetica,sans-serif}
   #game{position:fixed;inset:0}
@@ -21,10 +21,10 @@
 </head>
 <body>
 <div id="game"></div>
-<div id="hud"><div class="brand">ISLAMABAD • OPEN WORLD</div><div class="sector">F-6 / SECTOR 1</div><div class="sub">Margalla foothills district</div><div id="vehstatus" class="sub">ON FOOT</div></div>
+<div id="hud"><div class="brand">ISLAMABAD • OPEN WORLD</div><div class="sector">ISLAMABAD</div><div class="sub">F-6 · Blue Area · Shakarparian</div><div id="vehstatus" class="sub">ON FOOT</div></div>
 <div id="help"><b>CONTROLS</b><br>W A S D — Move<br>SHIFT — Run / accelerate<br>SPACE — Jump / brake<br>E — Enter / exit vehicle<br>Drag mouse — Look around<br>Scroll — Zoom</div>
 <div id="crosshair"></div>
-<div id="footer">STAGE 2 · Walk, enter a car or bike, and drive · E to enter / exit</div>
+<div id="footer">STAGE 3 · Explore Islamabad landmarks and sectors · E to enter / exit</div>
 <div id="loading">BUILDING ISLAMABAD<small>Loading the F-6 neighbourhood…</small></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -201,6 +201,165 @@ for(let i=0;i<12;i++){
 }
 box(12,.35,3,mat(0xb6ad9b),118,.18,87,false);
 
+
+// STAGE 3 MAP EXPANSION — simplified Islamabad-inspired district layout.
+// North is negative Z. Existing F-6 neighbourhood remains near the centre.
+
+// Extra arterial roads connecting the new districts.
+function avenueX(z,width=12){
+ box(330,.16,width,roadMat,0,.06,z,false,true);
+ box(330,.035,.22,lineMat,0,.15,z,false,false);
+ for(let x=-155;x<=155;x+=18)box(5,.035,.14,mat(0xe4e0cf),x,.16,z,false,false);
+}
+function avenueZ(x,width=12){
+ box(width,.16,330,roadMat,x,.06,0,false,true);
+ box(.22,.035,330,lineMat,x,.15,0,false,false);
+ for(let z=-155;z<=155;z+=18)box(.14,.035,5,mat(0xe4e0cf),x,.16,z,false,false);
+}
+avenueX(-92,15); // Srinagar Highway corridor
+avenueZ(151,15); // Islamabad Expressway corridor
+avenueX(112,10);
+
+// Sector blocks and street grids beyond the starter F-6 block.
+function sectorBlock(cx,cz,label,urdu,baseColor=0xd1c9b8){
+ const roadColor=mat(0x343b3e);
+ for(let k=-1;k<=1;k++){
+  box(54,.13,5,roadColor,cx,.06,cz+k*24,false,true);
+  box(5,.13,54,roadColor,cx+k*24,.06,cz,false,true);
+ }
+ // low-rise residential clusters
+ let n=0;
+ for(let dx of [-17,17])for(let dz of [-17,17]){
+  const w=11+(n%2)*2,d=10+(n%3),h=6.5+(n%3)*.7;
+  const wall=mat([baseColor,0xc7c0b0,0xe0d7c7][n%3]);
+  box(w,h,d,wall,cx+dx,h/2,cz+dz);
+  box(w+.2,.25,d+.2,mat(0x918d82),cx+dx,h+.12,cz+dz);
+  for(let j=0;j<3;j++)box(1,.95,.08,glass,cx+dx-3.2+j*3.2,h*.62,cz+dz+d/2+.05,false);
+  addCollider(cx+dx,cz+dz,w,d);
+  n++;
+ }
+ sign(cx,cz-26,label,urdu,0);
+}
+sectorBlock(-95,-22,'F-7 SECTOR','سیکٹر ایف سیون');
+sectorBlock(-95,48,'G-7 SECTOR','سیکٹر جی سیون');
+sectorBlock(95,48,'G-9 SECTOR','سیکٹر جی نائن');
+sectorBlock(95,-52,'F-8 SECTOR','سیکٹر ایف ایٹ');
+
+// Blue Area: a cluster of modern office towers beside Jinnah Avenue.
+function tower(x,z,w,d,h,color=0x8fa5ad){
+ const body=mat(color,.55),darkGlass=new THREE.MeshStandardMaterial({color:0x55717e,roughness:.28,metalness:.18});
+ box(w,h,d,body,x,h/2,z);
+ box(w*.88,h*.93,.08,darkGlass,x,h*.52,z+d/2+.05,false);
+ for(let y=4;y<h-2;y+=4){
+  box(w*.82,.11,.1,mat(0xc3c7bd),x,y,z+d/2+.11,false);
+ }
+ box(w+.5,.45,d+.5,mat(0x59656a),x,h+.2,z);
+ addCollider(x,z,w,d);
+}
+tower(64,-12,13,12,35,0xb0b7b2);
+tower(83,-12,13,12,46,0x8fa7b0);
+tower(102,-12,13,12,39,0x9caaa7);
+tower(64,-38,14,13,29,0xc2b9a6);
+tower(84,-38,14,13,32,0xaeb8b9);
+
+// Centaurus-inspired three-tower mall complex.
+const mallX=118,mallZ=-25;
+box(28,12,24,mat(0xc5c7c1),mallX,6,mallZ);
+box(29,.6,25,mat(0x66767a),mallX,12.2,mallZ);
+for(let i=0;i<3;i++){
+ const tx=mallX-9+i*9;
+ tower(tx,mallZ-2,7,8,42+(i===1?10:0),[0x9bb5bf,0x819da8,0xa7b8ba][i]);
+}
+const mallSign=box(12,1.4,.16,mat(0x253f50),mallX,8,mallZ+12.15,false);
+sign(mallX,mallZ+15,'CENTAURUS MALL','سینٹورس مال',0);
+
+// Faisal Mosque at the foot of the Margalla Hills.
+const mosqueX=-8,mosqueZ=-119;
+const mosqueBase=mat(0xf0eee5),mosqueTrim=mat(0xc8c7bd),mosqueGlass=mat(0x91a9ad,.4);
+box(38,2.4,31,mosqueBase,mosqueX,1.2,mosqueZ);
+box(31,.55,25,mosqueTrim,mosqueX,2.65,mosqueZ);
+const tent=new THREE.Mesh(new THREE.ConeGeometry(19,13,4),mosqueBase);
+tent.rotation.y=Math.PI/4;tent.position.set(mosqueX,9.1,mosqueZ);tent.castShadow=true;scene.add(tent);
+box(25,1,20,mosqueGlass,mosqueX,3.3,mosqueZ,false);
+for(let i=0;i<4;i++){
+ const a=i%2===0?-1:1,b=i<2?-1:1;
+ const x=mosqueX+a*24,z=mosqueZ+b*20;
+ const minaret=new THREE.Mesh(new THREE.CylinderGeometry(.65,.95,27,10),mosqueBase);
+ minaret.position.set(x,13.5,z);minaret.castShadow=true;scene.add(minaret);
+ const balcony=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,.45,10),mosqueTrim);
+ balcony.position.set(x,16,z);scene.add(balcony);
+ const tip=new THREE.Mesh(new THREE.ConeGeometry(.55,3.5,8),mosqueBase);
+ tip.position.set(x,29,z);scene.add(tip);
+}
+sign(-8,-143,'FAISAL MOSQUE','فیصل مسجد',0);
+
+// Daman-e-Koh viewpoint terrace in the northern hills.
+box(32,.8,16,mat(0xb6b1a4),-110,-1,-145,false);
+for(let i=0;i<5;i++){
+ const post=box(.35,2.2,.35,mat(0x626b68),-123+i*6,1,-138,false);
+}
+sign(-110,-154,'DAMAN-E-KOH VIEWPOINT','دامن کوہ',0);
+
+// Parliament / Constitution Avenue precinct.
+const parlX=112,parlZ=-115;
+box(42,3,30,mat(0xb6b09f),parlX,1.5,parlZ);
+const parl=box(34,10,23,mat(0xd1c9b6),parlX,8,parlZ);
+const roof=new THREE.Mesh(new THREE.CylinderGeometry(9,12,2,12),mat(0x8b978e));
+roof.position.set(parlX,14,parlZ);scene.add(roof);
+const dome=new THREE.Mesh(new THREE.SphereGeometry(8,16,10,0,Math.PI*2,0,Math.PI/2),mat(0xb6c1b9));
+dome.position.set(parlX,15,parlZ);scene.add(dome);
+for(let i=0;i<8;i++){
+ const x=parlX-14+i*4;
+ box(.65,7,.65,mat(0x9d988a),x,6,parlZ+11.8);
+}
+sign(parlX,-137,'CONSTITUTION AVENUE','آئین ایونیو',0);
+
+// Pakistan Monument: four abstract curved petals around a central plaza.
+const monumentX=-120,monumentZ=105;
+box(38,.7,34,mat(0xb8b4a7),monumentX,.35,monumentZ,false);
+const petalMat=mat(0xb8a98a);
+for(let i=0;i<4;i++){
+ const angle=i*Math.PI/2;
+ const petal=new THREE.Mesh(new THREE.ConeGeometry(7,20,4),petalMat);
+ petal.position.set(monumentX+Math.cos(angle)*9,10,monumentZ+Math.sin(angle)*9);
+ petal.rotation.z=Math.cos(angle)*-.42;
+ petal.rotation.x=Math.sin(angle)*.42;
+ petal.castShadow=true;scene.add(petal);
+}
+const central=new THREE.Mesh(new THREE.CylinderGeometry(3,4,12,12),mat(0x9d8d6e));
+central.position.set(monumentX,6,monumentZ);scene.add(central);
+sign(monumentX,82,'PAKISTAN MONUMENT','پاکستان مونومنٹ',0);
+
+// Rawal Lake to the east: low-poly shoreline and reflective water surface.
+const lakeMat=new THREE.MeshStandardMaterial({color:0x477f91,roughness:.24,metalness:.16});
+const lake=new THREE.Mesh(new THREE.CircleGeometry(31,48),lakeMat);
+lake.rotation.x=-Math.PI/2;lake.scale.set(1.42,.9,1);lake.position.set(137,.05,103);scene.add(lake);
+const shore=new THREE.Mesh(new THREE.RingGeometry(30,34,48),mat(0x8b9a6e));
+shore.rotation.x=-Math.PI/2;shore.scale.set(1.42,.9,1);shore.position.set(137,.025,103);scene.add(shore);
+for(let i=0;i<8;i++){
+ const t=i/8*Math.PI*2,x=137+Math.cos(t)*39,z=103+Math.sin(t)*27;
+ tree(x,z,.72);
+}
+sign(137,63,'RAWAL LAKE','راول جھیل',0);
+
+// Direction boards around the main arteries.
+sign(0,-82,'SRINAGAR HIGHWAY','سرینگر ہائی وے',0);
+sign(151,35,'ISLAMABAD EXPRESSWAY','اسلام آباد ایکسپریس وے',Math.PI/2);
+
+// Small landmark labels visible from a distance.
+function landmarkLabel(textValue,x,z){
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=96;
+ const c=canvas.getContext('2d');c.fillStyle='rgba(15,34,43,.82)';c.fillRect(0,0,512,96);
+ c.fillStyle='#fff';c.font='bold 34px Arial';c.textAlign='center';c.fillText(textValue,256,61);
+ const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
+ const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+ sprite.position.set(x,27,z);sprite.scale.set(24,4.5,1);scene.add(sprite);
+}
+landmarkLabel('FAISAL MOSQUE',-8,-119);
+landmarkLabel('PAKISTAN MONUMENT',-120,105);
+landmarkLabel('CENTAURUS MALL',118,-25);
+landmarkLabel('PARLIAMENT HOUSE',112,-115);
+
 // Character: stylized but articulated, with a simple walk cycle.
 const player=new THREE.Group();scene.add(player);
 const skin=mat(0xb77d58),shirt=mat(0x234f72),pants=mat(0x303846),shoe=mat(0x171d23);
@@ -218,7 +377,7 @@ const legL=limb(-.23,.95,0,.78,.19,pants),legR=limb(.23,.95,0,.78,.19,pants);
 for(const [x,p] of [[-.23,legL],[.23,legR]]){
  const foot=new THREE.Mesh(new THREE.BoxGeometry(.34,.16,.52),shoe);foot.position.set(0,-.42,.1);p.add(foot);
 }
-player.position.set(-4,0,24);
+player.position.set(0,0,0);
 
 // Stage 2 vehicles: compact local-style hatchback and commuter motorcycle.
 const vehicleList=[];
@@ -267,8 +426,8 @@ function createBike(x,z){
  vehicleList.push({type:'bike',root,wheels,speed:0,maxSpeed:19,accel:10,turn:2.0,radius:.9});
  return root;
 }
-const car=createCar(-5,2.7,0x8f2830);car.rotation.y=Math.PI;
-const bike=createBike(5,-2.7);bike.rotation.y=Math.PI;
+const car=createCar(-4.2,0,0x8f2830);car.rotation.y=Math.PI;
+const bike=createBike(4.2,0);bike.rotation.y=Math.PI;
 let activeVehicle=null,enterCooldown=0;
 function nearestVehicle(){let best=null,dist=5.2;for(const v of vehicleList){const d=v.root.position.distanceTo(player.position);if(d<dist){best=v;dist=d;}}return best;}
 function enterExit(){
@@ -349,7 +508,7 @@ function update(dt){
   const dx=Math.sin(root.rotation.y)*v.speed*dt,dz=Math.cos(root.rotation.y)*v.speed*dt;
   const nx=root.position.x+dx,nz=root.position.z+dz;
   const radius=v.radius;
-  if(!collides(nx+Math.sign(dx)*radius*.35,root.position.z+Math.sign(dz)*radius*.35)&&Math.abs(nx)<160&&Math.abs(nz)<95){root.position.x=nx;root.position.z=nz;}
+  if(!collides(nx+Math.sign(dx)*radius*.35,root.position.z+Math.sign(dz)*radius*.35)&&Math.abs(nx)<170&&Math.abs(nz)<165){root.position.x=nx;root.position.z=nz;}
   else v.speed*=.18;
   for(const w of v.wheels)w.rotation.x-=v.speed*dt/(v.type==='car'?.43:.48);
   player.position.copy(root.position);
