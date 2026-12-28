@@ -1,21 +1,15 @@
-# Islamabad Open World — Stage 3
+# Islamabad Open World — Stage 3 visual fix
 
-## Run
-Upload `index.html` to the root of your static hosting project and open the deployed page in a modern browser. Three.js is loaded from jsDelivr, so internet access is required.
+This replacement keeps the Stage 3 map and adds:
+- Brighter, more readable lighting and reduced distance fog.
+- Detailed house facades with window frames, balconies, doors, side windows and roof rims.
+- More obvious modern tower window bands.
+- A marked starting plaza.
+- Car and bike parked immediately beside the player, with floating labels and an on-screen E-to-enter prompt.
+- Wider initial camera view to show both vehicles.
 
-## What's new
-- Expanded simplified Islamabad-inspired map layout.
-- Faisal Mosque and Margalla foothills viewpoint.
-- Blue Area-style office towers and a Centaurus-inspired mall.
-- Constitution Avenue / Parliament precinct.
-- Pakistan Monument-inspired plaza at Shakarparian.
-- Rawal Lake-inspired water and shoreline.
-- Srinagar Highway and Islamabad Expressway corridors.
-- Additional sector blocks and Urdu/English direction signs.
-- Both starter vehicles now spawn beside the player's starting position at the central F-6 road junction.
+Upload this `index.html` to the repository root and redeploy. Three.js is loaded from jsDelivr, so internet access is required.
 
-## Controls
-WASD / arrow keys move or drive; Shift runs/accelerates; Space jumps/brakes; E enters/exits; drag mouse to rotate camera; mouse wheel zooms. Touch devices have on-screen controls.
+This is still a stylized procedural prototype, not a photorealistic GIS recreation. The JavaScript syntax should be checked before deployment; test the game in your browser after uploading.
 
-## Accuracy and limitations
-This is a stylized procedural browser prototype with an approximate district arrangement, not a surveyed GIS map or photorealistic recreation. The landmark shapes are simplified visual interpretations. Driving remains arcade-style.
+- Live minimap shows the road grid, major landmarks, player, car and bike positions.

@@ -13,6 +13,10 @@
   #hud .sub{font-size:12px;margin-top:5px;opacity:.9}
   #help{position:fixed;right:16px;top:16px;z-index:3;background:#0b1725b8;color:#fff;border:1px solid #ffffff40;border-radius:12px;padding:11px 14px;font-size:12px;line-height:1.65;max-width:190px}
   #crosshair{position:fixed;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#ffffffaa;transform:translate(-50%,-50%);pointer-events:none}
+  #mapbox{position:fixed;right:16px;top:150px;z-index:4;width:174px;padding:7px;border-radius:13px;background:#10222cdb;border:1px solid #ffffff66;box-shadow:0 5px 18px #0005;color:#fff}
+  #mapbox b{display:block;font-size:10px;letter-spacing:1.5px;margin:0 0 5px 3px}
+  #minimap{display:block;width:160px;height:160px;border-radius:8px;background:#66815d}
+  @media(max-width:650px){#mapbox{top:130px;right:8px;width:130px;padding:5px}#minimap{width:120px;height:120px}}
   #footer{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);color:#fff;background:#0b1725a8;border:1px solid #ffffff38;border-radius:20px;padding:8px 14px;font-size:11px;white-space:nowrap;text-shadow:0 1px 3px #000}
   #loading{position:fixed;inset:0;display:grid;place-items:center;background:#101b27;color:#fff;z-index:10;font-size:14px;letter-spacing:1px}
   #loading small{display:block;text-align:center;color:#a9bac8;margin-top:9px;letter-spacing:0}
@@ -21,10 +25,10 @@
 </head>
 <body>
 <div id="game"></div>
-<div id="hud"><div class="brand">ISLAMABAD • OPEN WORLD</div><div class="sector">ISLAMABAD</div><div class="sub">F-6 · Blue Area · Shakarparian</div><div id="vehstatus" class="sub">ON FOOT</div></div>
+<div id="hud"><div class="brand">ISLAMABAD • OPEN WORLD</div><div class="sector">ISLAMABAD</div><div class="sub">F-6 · Blue Area · Shakarparian · Starting Plaza</div><div id="vehstatus" class="sub">ON FOOT</div></div>
 <div id="help"><b>CONTROLS</b><br>W A S D — Move<br>SHIFT — Run / accelerate<br>SPACE — Jump / brake<br>E — Enter / exit vehicle<br>Drag mouse — Look around<br>Scroll — Zoom</div>
-<div id="crosshair"></div>
-<div id="footer">STAGE 3 · Explore Islamabad landmarks and sectors · E to enter / exit</div>
+<div id="crosshair"></div><div id="mapbox"><b>ISLAMABAD MAP · N ↑</b><canvas id="minimap" width="320" height="320"></canvas></div><div id="vehiclehint" style="position:fixed;left:50%;top:64%;transform:translateX(-50%);z-index:4;color:#fff;background:#102b36d9;border:1px solid #ffffff66;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:700;display:none;pointer-events:none">PRESS E TO ENTER VEHICLE</div>
+<div id="footer">STAGE 3 FIX · Visible city facades · Vehicles parked beside spawn</div>
 <div id="loading">BUILDING ISLAMABAD<small>Loading the F-6 neighbourhood…</small></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -32,7 +36,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 const mount=document.getElementById('game');
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9ebdce);
-scene.fog=new THREE.Fog(0x9ebdce,105,330);
+scene.fog=new THREE.Fog(0xa9c4d2,165,430);
 
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,650);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
@@ -45,8 +49,8 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.12;
 mount.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xd9efff,0x66734e,2.0));
-const sun=new THREE.DirectionalLight(0xfff0d7,2.25);
+scene.add(new THREE.HemisphereLight(0xe6f4ff,0x788568,2.55));
+const sun=new THREE.DirectionalLight(0xfff0d7,2.7);
 sun.position.set(-75,110,-45);
 sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);
@@ -164,6 +168,56 @@ for(const rowZ of [-52,-19,19,52]){
  }
 }
 
+
+// EXTRA ARCHITECTURAL DETAIL: facade frames and balconies make homes read as buildings,
+// rather than plain blocks, while keeping geometry inexpensive for mid-range PCs.
+function addFacadeDetail(x,z,w,d,h,seed=0){
+ const frame=mat(0xece6d9),sill=mat(0x8a8f89),door=mat(0x5b4030),balcony=mat(0xb8b5aa);
+ const front=z+d/2+.12,back=z-d/2-.12,left=x-w/2-.12,right=x+w/2+.12;
+ const rows=Math.max(1,Math.floor((h-2)/2.7));
+ for(let row=0;row<rows;row++){
+  const yy=2.05+row*2.55;
+  for(let col=0;col<3;col++){
+   const xx=x-w*.32+col*w*.32;
+   // Front window, dark inset with light frame and sill.
+   box(1.55,1.35,.10,glass,xx,yy,front,false);
+   box(1.72,.11,.15,frame,xx,yy+.72,front+.015,false);
+   box(1.72,.11,.15,frame,xx,yy-.72,front+.015,false);
+   box(.11,1.48,.15,frame,xx-.86,yy,front+.015,false);
+   box(.11,1.48,.15,frame,xx+.86,yy,front+.015,false);
+   box(1.9,.14,.42,balcony,xx,yy-.85,front+.15,false);
+   // Rear windows.
+   box(1.35,1.15,.10,glass,xx,yy,back,false);
+  }
+  for(const zz of [z-d*.23,z+d*.23]){
+   box(.1,1.1,1.25,glass,left,yy,zz,false);
+   box(.1,1.1,1.25,glass,right,yy,zz,false);
+  }
+ }
+ // Ground-floor entrance and sign plaque.
+ box(1.35,2.1,.13,door,x-w*.28,1.08,front+.03,false);
+ box(2.2,.28,.18,mat(seed%2?0x23634f:0x385a78),x+w*.25,h-.75,front+.03,false);
+ // Corner columns and a clear roof rim.
+ for(const xx of [x-w/2,x+w/2]){
+  box(.22,h+.15,.22,frame,xx,h/2,z+d/2+.17,false);
+ }
+ box(w+.5,.22,.35,mat(0xb4aa96),x,h+.32,front-.02,false);
+}
+for(const item of [
+ [-118,-52,14,13,6.5,1],[-92,-52,16,16,7.65,2],[-66,-52,18,13,8.8,3],
+ [-118,-19,14,16,7.65,4],[-92,-19,16,13,8.8,5],[-66,-19,18,16,6.5,6],
+ [-14,-52,16,13,7.65,7],[14,-52,18,16,8.8,8],[66,-52,14,13,6.5,9],
+ [92,-52,16,16,7.65,10],[118,-52,18,13,8.8,11],
+ [-118,19,14,16,6.5,12],[-92,19,16,13,7.65,13],[-66,19,18,16,8.8,14],
+ [-14,19,16,13,7.65,15],[14,19,18,16,8.8,16],[66,19,14,13,6.5,17],
+ [92,19,16,16,7.65,18],[118,19,18,13,8.8,19],
+ [-118,52,14,13,7.65,20],[-92,52,16,16,8.8,21],[-66,52,18,13,6.5,22],
+ [-14,52,16,16,7.65,23],[14,52,18,13,8.8,24],[66,52,14,16,8.8,25],
+ [92,52,16,13,6.5,26],[118,52,18,16,7.65,27]
+]){
+ addFacadeDetail(...item);
+}
+
 // Small markaz strip on the western block.
 for(let i=0;i<5;i++){
  const x=-112+i*8;
@@ -247,11 +301,13 @@ sectorBlock(95,-52,'F-8 SECTOR','سیکٹر ایف ایٹ');
 
 // Blue Area: a cluster of modern office towers beside Jinnah Avenue.
 function tower(x,z,w,d,h,color=0x8fa5ad){
- const body=mat(color,.55),darkGlass=new THREE.MeshStandardMaterial({color:0x55717e,roughness:.28,metalness:.18});
+ const body=new THREE.MeshStandardMaterial({color,roughness:.62,emissive:color,emissiveIntensity:.055}),darkGlass=new THREE.MeshStandardMaterial({color:0x7899a6,roughness:.32,metalness:.12});
  box(w,h,d,body,x,h/2,z);
  box(w*.88,h*.93,.08,darkGlass,x,h*.52,z+d/2+.05,false);
  for(let y=4;y<h-2;y+=4){
-  box(w*.82,.11,.1,mat(0xc3c7bd),x,y,z+d/2+.11,false);
+  box(w*.82,.11,.1,mat(0xe0e3dc),x,y,z+d/2+.11,false);
+  box(.10,3.0,.12,mat(0xd7d8d0),x-w*.28,y+1.4,z+d/2+.12,false);
+  box(.10,3.0,.12,mat(0xd7d8d0),x+w*.28,y+1.4,z+d/2+.12,false);
  }
  box(w+.5,.45,d+.5,mat(0x59656a),x,h+.2,z);
  addCollider(x,z,w,d);
@@ -379,6 +435,30 @@ for(const [x,p] of [[-.23,legL],[.23,legR]]){
 }
 player.position.set(0,0,0);
 
+
+// CLEAR STARTING PLAZA: two visible, nearby vehicles with bright parking bays and labels.
+const bayMat=new THREE.MeshStandardMaterial({color:0x233c40,roughness:1});
+const bayLine=mat(0xf4d35e);
+for(const bx of [-4.1,4.1]){
+ box(5.1,.07,7.2,bayMat,bx,.13,2.1,false,true);
+ for(const edge of [-2.45,2.45])box(.13,.045,7.2,bayLine,bx+edge,.18,2.1,false,false);
+ box(5.1,.045,.13,bayLine,bx,.18,-1.5,false,false);
+ box(5.1,.045,.13,bayLine,bx,.18,5.7,false,false);
+}
+function floatingLabel(textValue,x,z,color='#fff'){
+ const cv=document.createElement('canvas');cv.width=512;cv.height=128;
+ const cx=cv.getContext('2d');
+ cx.fillStyle='rgba(9,25,32,.88)';cx.fillRect(0,0,512,128);
+ cx.strokeStyle=color;cx.lineWidth=7;cx.strokeRect(5,5,502,118);
+ cx.fillStyle=color;cx.font='bold 48px Arial';cx.textAlign='center';cx.fillText(textValue,256,80);
+ const texture=new THREE.CanvasTexture(cv);texture.colorSpace=THREE.SRGBColorSpace;
+ const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false}));
+ sprite.position.set(x,4.4,z);sprite.scale.set(5.5,1.38,1);scene.add(sprite);return sprite;
+}
+floatingLabel('CAR  ·  PRESS E',-4.1,2.1,'#ffdf8a');
+floatingLabel('BIKE  ·  PRESS E',4.1,2.1,'#8ee7ff');
+box(1.1,.18,1.1,mat(0x1b6a4a),0,.12,0,false);
+
 // Stage 2 vehicles: compact local-style hatchback and commuter motorcycle.
 const vehicleList=[];
 const wheelMat=mat(0x17191b,.95), rubberMat=mat(0x202326,.95), chromeMat=mat(0x9ba4a6,.35);
@@ -426,8 +506,8 @@ function createBike(x,z){
  vehicleList.push({type:'bike',root,wheels,speed:0,maxSpeed:19,accel:10,turn:2.0,radius:.9});
  return root;
 }
-const car=createCar(-4.2,0,0x8f2830);car.rotation.y=Math.PI;
-const bike=createBike(4.2,0);bike.rotation.y=Math.PI;
+const car=createCar(-4.1,2.1,0xb52d32);car.rotation.y=Math.PI;
+const bike=createBike(4.1,2.1);bike.rotation.y=Math.PI;
 let activeVehicle=null,enterCooldown=0;
 function nearestVehicle(){let best=null,dist=5.2;for(const v of vehicleList){const d=v.root.position.distanceTo(player.position);if(d<dist){best=v;dist=d;}}return best;}
 function enterExit(){
@@ -455,7 +535,7 @@ function collides(x,z){
 }
 
 // Third-person orbit camera, mouse drag and wheel zoom.
-let yaw=0,camPitch=.25,camDistance=8.5,dragging=false,lastX=0,lastY=0;
+let yaw=0,camPitch=.30,camDistance=13.5,dragging=false,lastX=0,lastY=0;
 renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);});
 renderer.domElement.addEventListener('pointerup',()=>dragging=false);
 renderer.domElement.addEventListener('pointermove',e=>{
@@ -489,7 +569,11 @@ const clock=new THREE.Clock();
 const target=new THREE.Vector3();
 function update(dt){
  if(enterCooldown>0)enterCooldown-=dt;
- document.getElementById('vehstatus').textContent=activeVehicle?`${activeVehicle.type.toUpperCase()} · ${Math.round(Math.abs(activeVehicle.speed)*3.6)} KM/H`:'ON FOOT · Find a parked vehicle';
+ document.getElementById('vehstatus').textContent=activeVehicle?`${activeVehicle.type.toUpperCase()} · ${Math.round(Math.abs(activeVehicle.speed)*3.6)} KM/H`:'ON FOOT · Vehicles are parked beside you';
+ const nearby=!activeVehicle&&nearestVehicle();
+ const hint=document.getElementById('vehiclehint');
+ hint.style.display=nearby?'block':'none';
+ if(nearby)hint.textContent=`PRESS E TO ENTER ${nearby.type.toUpperCase()}`;
  const eDown=!!keys.KeyE;if(eDown&&!eWasDown)enterExit();eWasDown=eDown;
  if(activeVehicle){
   const v=activeVehicle,root=v.root;
@@ -543,10 +627,42 @@ function update(dt){
   camera.position.lerp(camPos,1-Math.pow(.001,dt));camera.lookAt(target);
  }
 }
+
+// Live minimap: sector grid, major landmarks, player and parked/moving vehicles.
+const mini=document.getElementById('minimap'),mc=mini.getContext('2d');
+function mapPoint(x,z){return [160+x*.78,160+z*.78];}
+function drawMinimap(){
+ mc.clearRect(0,0,320,320);
+ mc.fillStyle='#66845d';mc.fillRect(0,0,320,320);
+ // Margalla foothills to the north.
+ mc.fillStyle='#536f58';mc.beginPath();mc.moveTo(0,0);mc.lineTo(320,0);mc.lineTo(320,42);
+ for(let x=320;x>=0;x-=16)mc.lineTo(x,34+Math.sin(x*.035)*10+Math.sin(x*.012)*8);
+ mc.closePath();mc.fill();
+ // Rawal Lake.
+ let [lx,lz]=mapPoint(137,103);mc.fillStyle='#4c91a5';mc.beginPath();mc.ellipse(lx,lz,35,25,0,0,Math.PI*2);mc.fill();
+ // Main arterial roads.
+ mc.strokeStyle='#343c40';mc.lineWidth=13;
+ for(const z of [0,-65,65,-92,112]){let a=mapPoint(-170,z),b=mapPoint(170,z);mc.beginPath();mc.moveTo(...a);mc.lineTo(...b);mc.stroke();}
+ for(const x of [-80,0,80,151]){let a=mapPoint(x,-165),b=mapPoint(x,165);mc.beginPath();mc.moveTo(...a);mc.lineTo(...b);mc.stroke();}
+ // Smaller sector roads.
+ mc.strokeStyle='#a7a99a';mc.lineWidth=3;
+ for(const z of [-33,33]){let a=mapPoint(-160,z),b=mapPoint(160,z);mc.beginPath();mc.moveTo(...a);mc.lineTo(...b);mc.stroke();}
+ for(const x of [-40,40]){let a=mapPoint(x,-150),b=mapPoint(x,150);mc.beginPath();mc.moveTo(...a);mc.lineTo(...b);mc.stroke();}
+ // Landmark dots.
+ const landmarks=[[-8,-119,'FM'],[-120,105,'PM'],[118,-25,'CM'],[112,-115,'PH'],[-110,-145,'DK'],[137,103,'RL']];
+ mc.font='bold 10px Arial';mc.textAlign='center';
+ for(const [x,z,t] of landmarks){const [px,pz]=mapPoint(x,z);mc.fillStyle='#f4d35e';mc.beginPath();mc.arc(px,pz,5,0,Math.PI*2);mc.fill();mc.fillStyle='#fff';mc.fillText(t,px,pz-8);}
+ // Vehicle markers.
+ for(const v of vehicleList){const [px,pz]=mapPoint(v.root.position.x,v.root.position.z);mc.fillStyle=v.type==='car'?'#ff5252':'#58d8ff';mc.beginPath();mc.arc(px,pz,6,0,Math.PI*2);mc.fill();mc.strokeStyle='#10222c';mc.lineWidth=2;mc.stroke();}
+ // Player marker.
+ const [px,pz]=mapPoint(player.position.x,player.position.z);mc.fillStyle='#fff';mc.beginPath();mc.arc(px,pz,6,0,Math.PI*2);mc.fill();mc.strokeStyle='#152a36';mc.lineWidth=3;mc.stroke();
+ mc.fillStyle='#fff';mc.font='bold 13px Arial';mc.textAlign='left';mc.fillText('N',300,17);
+}
 function animate(){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);
  update(dt);
+ drawMinimap();
  renderer.render(scene,camera);
 }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));});
